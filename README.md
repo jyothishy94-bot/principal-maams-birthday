@@ -8,18 +8,19 @@ A lightweight, mobile-first birthday tribute website created by the students of 
 - **Birthday Reveal & Confetti:** Smoothly reveals the tribute screen, starts the tribute song immediately inside the click gesture for mobile compatibility, and runs a soft ~3-second HTML `<canvas>` confetti burst that stops automatically afterward to save battery.
 - **Song-Synced Tribute Cards:** 8 chapters synced to the `<audio>` element's `timeupdate` event using the editable `STORY_CUES` array at the top of `script.js`, with smooth crossfades, conditional Telugu lines, clickable 8-dot navigation, and a **Play Again** button when the song ends.
 - **A Few Lines Worth Keeping:** 8 unattributed student reflections (English and Telugu with English gloss) with Previous/Next controls, counter, and gentle 7-second auto-rotation that pauses after manual navigation.
-- **Sticky Audio Player Bar:** Play/Pause, scrubbable range slider, elapsed/total timer (`0:00 / 3:00`), Replay button, and a polite **Try Again** fallback notice if `song.mp3` has not been uploaded yet.
+- **Sticky Audio Player Bar:** Play/Pause, scrubbable range slider, elapsed/total timer (updates automatically to the real track duration), Replay button, and a polite **Try Again** fallback notice if audio loading is interrupted.
 
-## Uploading `song.mp3`
+## Soundtrack (`song.mp3`)
 
-This repository intentionally does **not** include a placeholder or empty `song.mp3` file.
+The tribute soundtrack is included in the root of the `main` branch as `song.mp3` (renamed from the initial upload `gemini_music.mp3`):
 
-To enable the soundtrack:
-1. Upload your real audio file directly to the root of the `main` branch named exactly `song.mp3`.
-2. Keep `const AUDIO_SRC = "./song.mp3";` in `script.js` as a relative path so it resolves properly under GitHub Pages project hosting.
-3. If needed, fine-tune the cue timestamps (in seconds) in `STORY_CUES` inside `script.js` to match the exact song verses.
+- **Format:** MP3 (MPEG-1 Layer III, 192 kbps CBR, 44.1 kHz, Joint Stereo)
+- **Duration:** ~2:59 (`179.383s`)
+- **Size:** `4,312,957` bytes (4.11 MiB)
+- `script.js` references it via the relative path `const AUDIO_SRC = "./song.mp3";` so it resolves cleanly under GitHub Pages project hosting.
+- If you want any chapter card to switch earlier or later to match specific vocal lines, edit the `time` values (in seconds) inside `STORY_CUES` at the top of `script.js`.
 
 ## GitHub Pages
 
 - **Live URL:** `https://jyothishy94-bot.github.io/principal-maams-birthday/`
-- **Setup:** In the repository, go to **Settings → Pages → Build and deployment**, set **Source** to **Deploy from a branch**, select **`main`** and **`/ (root)`**, and click **Save**.
+- **Setup:** Enabled from **`main`** / **`/ (root)`** with HTTPS enforced (**Settings → Pages → Build and deployment**).
