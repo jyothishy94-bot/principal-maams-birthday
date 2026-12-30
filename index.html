@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="A respectful birthday tribute website dedicated to Respected Principal Ma'am from the students of Vijaya Bharathi.">
+  <meta name="theme-color" content="#F7F9FB">
+  <title>Birthday Tribute — Respected Principal Ma'am</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F766E'/%3E%3Cpath d='M32 16c-5 7-11 11-11 18a11 11 0 0 0 22 0c0-7-6-11-11-18z' fill='%23F7F9FB'/%3E%3Ccircle cx='32' cy='35' r='4' fill='%23D97757'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Lightweight canvas for the ~3-second opening confetti burst -->
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- SCREEN 1: SURPRISE GATE -->
+  <main id="gate-screen" class="gate-screen">
+    <section class="card gate-card" aria-label="Opening greeting">
+      <p class="gate-label">A small tribute from your students &bull; Vijaya Bharathi</p>
+      <div class="accent-divider" aria-hidden="true"></div>
+      <blockquote class="gate-quote">
+        &ldquo;Great leaders do not wait for ideal conditions to raise the standard&mdash;they build something remarkable right where they stand.&rdquo;
+      </blockquote>
+      <p class="gate-prompt">Do you want to see what is inside?</p>
+      <button id="open-tribute-btn" class="btn btn-primary gate-btn" type="button">
+        Click Below to Open
+      </button>
+    </section>
+  </main>
+
+  <!-- SCREEN 2: REVEALED TRIBUTE -->
+  <div id="tribute-screen" class="tribute-screen" hidden>
+    <div class="page-shell">
+      <header class="tribute-header">
+        <p class="header-eyebrow">Vijaya Bharathi &bull; With Gratitude</p>
+        <h1 class="main-title">Happy Birthday, Respected Principal Ma&rsquo;am!</h1>
+        <p class="telugu-subtitle" lang="te">జన్మదిన శుభాకాంక్షలు, మేడమ్!</p>
+        <div class="header-ornament" aria-hidden="true">
+          <span></span>
+          <i class="ornament-dot"></i>
+          <span></span>
+        </div>
+      </header>
+
+      <!-- SECTION A: SONG-SYNCED TRIBUTE CARDS -->
+      <section class="tribute-section" aria-labelledby="story-section-label">
+        <div class="section-heading-row">
+          <span id="story-section-label" class="section-kicker">Tribute Chapters</span>
+          <span id="cue-counter" class="section-meta" aria-live="polite">1 / 8</span>
+        </div>
+
+        <article id="story-card" class="card story-card" aria-live="polite">
+          <div id="story-content" class="story-content">
+            <p id="story-section-badge" class="chapter-badge">Opening</p>
+            <h2 id="story-title" class="story-title">Warmest Wishes</h2>
+            <p id="story-text" class="story-text">
+              Celebrating a leader who shapes far more than a timetable.
+            </p>
+            <p id="story-telugu" class="story-telugu" lang="te">
+              జన్మదిన శుభాకాంక్షలు, మేడమ్!
+            </p>
+          </div>
+
+          <div id="ended-actions" class="ended-actions" hidden>
+            <button id="play-again-card-btn" class="btn btn-primary" type="button">
+              Play Again
+            </button>
+          </div>
+        </article>
+
+        <nav class="dot-nav" aria-label="Jump to tribute chapter">
+          <div id="story-dots" class="story-dots"></div>
+        </nav>
+      </section>
+
+      <!-- SECTION B: THOUGHTS & QUOTES -->
+      <section class="quotes-section" aria-labelledby="quotes-heading">
+        <div class="section-heading-row">
+          <h2 id="quotes-heading" class="section-title">A Few Lines Worth Keeping</h2>
+          <span id="quote-counter" class="section-meta" aria-live="polite">1 / 8</span>
+        </div>
+
+        <article class="card quotes-card">
+          <div id="quote-content" class="quote-content" aria-live="polite">
+            <blockquote id="quote-text" class="quote-text"></blockquote>
+            <p id="quote-gloss" class="quote-gloss" hidden></p>
+          </div>
+
+          <div class="quote-controls">
+            <button id="prev-quote-btn" class="btn btn-subtle quote-nav-btn" type="button" aria-label="Previous reflection">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Previous</span>
+            </button>
+
+            <span id="quote-rotation-note" class="rotation-note">Auto-rotating</span>
+
+            <button id="next-quote-btn" class="btn btn-subtle quote-nav-btn" type="button" aria-label="Next reflection">
+              <span>Next</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <footer class="tribute-footer">
+        <p>With deep respect and warm wishes from the students of Vijaya Bharathi.</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- COMPACT STICKY AUDIO PLAYER BAR (direct child of body so position:fixed anchors to viewport) -->
+  <aside id="player-bar" class="player-bar" aria-label="Tribute song player" hidden>
+    <div class="player-inner">
+      <button id="play-pause-btn" class="icon-btn icon-btn-primary" type="button" aria-label="Play tribute song">
+        <svg id="play-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M8 5.5v13l10-6.5-10-6.5z" fill="currentColor"/>
+        </svg>
+        <svg id="pause-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" hidden>
+          <rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/>
+          <rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/>
+        </svg>
+      </button>
+
+      <div class="player-track">
+        <input
+          id="audio-scrubber"
+          class="audio-scrubber"
+          type="range"
+          min="0"
+          max="180"
+          step="0.1"
+          value="0"
+          aria-label="Seek audio position"
+        >
+        <div class="player-meta-row">
+          <span id="player-status" class="player-status">Tribute song</span>
+          <span class="player-timer">
+            <span id="current-time">0:00</span> / <span id="total-time">3:00</span>
+          </span>
+        </div>
+      </div>
+
+      <button id="replay-btn" class="icon-btn icon-btn-secondary" type="button" aria-label="Replay tribute song" title="Replay">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 3v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Graceful fallback shown only if song.mp3 cannot be loaded -->
+    <div id="audio-error-bar" class="audio-error-bar" role="status" aria-live="polite" hidden>
+      <p id="audio-error-text" class="audio-error-text">
+        The tribute audio file (<code>song.mp3</code>) is not available yet. You can still read every chapter above, or tap Try Again once it is uploaded.
+      </p>
+      <button id="retry-audio-btn" class="btn btn-retry" type="button">Try Again</button>
+    </div>
+  </aside>
+
+  <audio id="tribute-audio" preload="metadata" playsinline></audio>
+  <script src="./script.js"></script>
+</body>
+</html>
