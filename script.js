@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Principal Ma'am's Birthday Tribute — Interactive Script
+   Principal Ma'am's Birthday Tribute — Interactive Script & Lightweight Motion
    Keep AUDIO_SRC relative ("./song.mp3") for GitHub Pages project hosting.
    ========================================================================== */
 
@@ -7,7 +7,7 @@ const AUDIO_SRC = "./song.mp3";
 const DEFAULT_DURATION_SECONDS = 180;
 const QUOTE_ROTATION_MS = 7000;
 const CONFETTI_DURATION_MS = 3000;
-const FADE_SWAP_MS = 240;
+const FADE_SWAP_MS = 260;
 
 /**
  * Song-synced tribute chapters (~3-minute / 180s track).
@@ -119,12 +119,19 @@ const TRIBUTE_QUOTES = [
 ];
 
 (function initBirthdayTribute() {
+  const prefersReducedMotion = () =>
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   // DOM references
+  const ambientCanvas = document.getElementById("ambient-canvas");
+  const revealRipple = document.getElementById("reveal-ripple");
+  const confettiCanvas = document.getElementById("confetti-canvas");
+
   const gateScreen = document.getElementById("gate-screen");
   const openBtn = document.getElementById("open-tribute-btn");
   const tributeScreen = document.getElementById("tribute-screen");
-  const confettiCanvas = document.getElementById("confetti-canvas");
 
+  const storyProgressFill = document.getElementById("story-progress-fill");
   const storyContent = document.getElementById("story-content");
   const storyBadge = document.getElementById("story-section-badge");
   const storyTitle = document.getElementById("story-title");
@@ -135,6 +142,7 @@ const TRIBUTE_QUOTES = [
   const endedActions = document.getElementById("ended-actions");
   const playAgainCardBtn = document.getElementById("play-again-card-btn");
 
+  const quotesSection = document.getElementById("quotes-section");
   const quoteContent = document.getElementById("quote-content");
   const quoteText = document.getElementById("quote-text");
   const quoteGloss = document.getElementById("quote-gloss");
@@ -142,6 +150,7 @@ const TRIBUTE_QUOTES = [
   const prevQuoteBtn = document.getElementById("prev-quote-btn");
   const nextQuoteBtn = document.getElementById("next-quote-btn");
   const quoteRotationNote = document.getElementById("quote-rotation-note");
+  const quoteProgressFill = document.getElementById("quote-progress-fill");
 
   const audio = document.getElementById("tribute-audio");
   const playerBar = document.getElementById("player-bar");
@@ -159,6 +168,7 @@ const TRIBUTE_QUOTES = [
 
   // State
   let hasOpened = false;
+  let isAudioPlaying = false;
   let currentCueIndex = 0;
   let storySwapTimer = null;
   let currentQuoteIndex = 0;
@@ -168,6 +178,8 @@ const TRIBUTE_QUOTES = [
   let isScrubbing = false;
   let audioUnavailable = false;
   let confettiRafId = null;
+  let ambientRafId = null;
+  let ambientRunning = false;
   let dotButtons = [];
 
   // Configure audio source using the relative path
@@ -179,7 +191,9 @@ const TRIBUTE_QUOTES = [
   buildStoryDots();
   applyStoryCue(0, false);
   applyQuote(0, false);
-  updateScrubberFill(0, DEFAULT_DURATION_SECONDS);
+  updateProgressUi(0, DEFAULT_DURATION_SECONDS);
+  initScrollReveal();
+  initAmbientPetals();
 
   /* ------------------------------------------------------------------------
      Helpers
@@ -199,10 +213,11 @@ const TRIBUTE_QUOTES = [
       : DEFAULT_DURATION_SECONDS;
   }
 
-  function updateScrubberFill(current, max) {
+  function updateProgressUi(current, max) {
     const safeMax = max > 0 ? max : DEFAULT_DURATION_SECONDS;
-    const pct = Math.min(100, Math.max(0, (current / safeMax) * 100));
-    scrubber.style.setProperty("--progress", `${pct}%`);
+    const ratio = Math.min(1, Math.max(0, current / safeMax));
+    scrubber.style.setProperty("--progress", `${ratio * 100}%`);
+    storyProgressFill.style.transform = `scaleX(${ratio})`;
   }
 
   function findCueIndexForTime(timeSec) {
@@ -218,8 +233,11 @@ const TRIBUTE_QUOTES = [
   }
 
   function setPlayingUi(isPlaying) {
+    isAudioPlaying = isPlaying;
     playIcon.hidden = isPlaying;
     pauseIcon.hidden = !isPlaying;
+    // Drive the CSS 5-bar equalizer strictly via class (no Web Audio API).
+    playerBar.classList.toggle("is-playing", isPlaying);
     playPauseBtn.setAttribute(
       "aria-label",
       isPlaying ? "Pause tribute song" : "Play tribute song"
@@ -247,6 +265,173 @@ const TRIBUTE_QUOTES = [
   function clearAudioError() {
     audioUnavailable = false;
     audioErrorBar.hidden = true;
+  }
+
+  /* ------------------------------------------------------------------------
+     1. Ambient Floating Petals & Dots Canvas (pauses when tab is hidden)
+     ------------------------------------------------------------------------ */
+
+  function initAmbientPetals() {
+    if (!ambientCanvas || prefersReducedMotion()) return;
+    const ctx = ambientCanvas.getContext("2d");
+    if (!ctx) return;
+
+    const palette = [
+      { r: 15, g: 118, b: 110 },   // muted teal
+      { r: 217, g: 119, b: 87 },   // soft coral
+      { r: 242, g: 198, b: 194 }   // gentle blush
+    ];
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeAmbient() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ambientCanvas.width = Math.floor(width * dpr);
+      ambientCanvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function createParticle(randomY) {
+      const c = palette[Math.floor(Math.random() * palette.length)];
+      const isPetal = Math.random() < 0.58;
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : height + 16 + Math.random() * 40,
+        size: isPetal ? 5 + Math.random() * 5.5 : 2.2 + Math.random() * 2.6,
+        vy: 0.18 + Math.random() * 0.28,
+        swayAmp: 0.22 + Math.random() * 0.42,
+        swaySpeed: 0.008 + Math.random() * 0.012,
+        swayPhase: Math.random() * Math.PI * 2,
+        rotation: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.012,
+        alpha: 0.16 + Math.random() * 0.18,
+        color: c,
+        isPetal
+      };
+    }
+
+    resizeAmbient();
+    const count = width < 640 ? 14 : 18;
+    const particles = Array.from({ length: count }, () => createParticle(true));
+    let lastTs = performance.now();
+
+    function drawFrame(now) {
+      if (!ambientRunning || document.hidden) {
+        ambientRafId = null;
+        return;
+      }
+
+      const dt = Math.min(2.2, Math.max(0.5, (now - lastTs) / 16.667));
+      lastTs = now;
+
+      // Calm drift on Screen 1/paused; gently livelier while the song plays.
+      const energy = isAudioPlaying ? 1.55 : hasOpened ? 1.15 : 0.85;
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < particles.length; i += 1) {
+        const p = particles[i];
+        p.swayPhase += p.swaySpeed * dt * energy;
+        p.y -= p.vy * dt * energy;
+        p.x += Math.sin(p.swayPhase) * p.swayAmp * dt;
+        p.rotation += p.vRot * dt * energy;
+
+        if (p.y < -24) {
+          particles[i] = createParticle(false);
+          continue;
+        }
+        if (p.x < -20) p.x = width + 18;
+        if (p.x > width + 20) p.x = -18;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        const alphaBoost = isAudioPlaying ? Math.min(0.42, p.alpha * 1.25) : p.alpha;
+        ctx.fillStyle = `rgba(${p.color.r}, ${p.color.g}, ${p.color.b}, ${alphaBoost})`;
+
+        if (p.isPetal) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size, p.size * 0.56, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ambientRafId = requestAnimationFrame(drawFrame);
+    }
+
+    function startAmbient() {
+      if (ambientRunning || document.hidden || prefersReducedMotion()) return;
+      ambientRunning = true;
+      lastTs = performance.now();
+      ambientRafId = requestAnimationFrame(drawFrame);
+    }
+
+    function pauseAmbient() {
+      ambientRunning = false;
+      if (ambientRafId) {
+        cancelAnimationFrame(ambientRafId);
+        ambientRafId = null;
+      }
+    }
+
+    window.addEventListener("resize", resizeAmbient);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        pauseAmbient();
+        if (quoteProgressFill && !quoteAutoPausedByUser) {
+          quoteProgressFill.classList.add("is-paused");
+        }
+      } else {
+        startAmbient();
+        if (quoteProgressFill && !quoteAutoPausedByUser) {
+          quoteProgressFill.classList.remove("is-paused");
+        }
+      }
+    });
+
+    startAmbient();
+  }
+
+  /* ------------------------------------------------------------------------
+     Smooth directional text swap helper (exit up -> enter from below)
+     ------------------------------------------------------------------------ */
+
+  function swapWithSlide(container, timerRefSetter, timerRefGetter, renderFn) {
+    const prevTimer = timerRefGetter();
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      timerRefSetter(null);
+    }
+
+    if (prefersReducedMotion()) {
+      container.classList.remove("is-exiting", "is-entering");
+      renderFn();
+      return;
+    }
+
+    container.classList.remove("is-entering");
+    container.classList.add("is-exiting");
+
+    const tid = window.setTimeout(() => {
+      renderFn();
+      container.classList.remove("is-exiting");
+      container.classList.add("is-entering");
+      // Force layout commit so incoming text glides smoothly upward into place.
+      void container.offsetHeight;
+      container.classList.remove("is-entering");
+      timerRefSetter(null);
+    }, FADE_SWAP_MS);
+
+    timerRefSetter(tid);
   }
 
   /* ------------------------------------------------------------------------
@@ -302,28 +487,28 @@ const TRIBUTE_QUOTES = [
     currentCueIndex = safeIndex;
     const cue = STORY_CUES[safeIndex];
 
-    if (storySwapTimer) {
-      clearTimeout(storySwapTimer);
-      storySwapTimer = null;
-    }
-
     if (!animate) {
-      storyContent.classList.remove("is-fading");
+      if (storySwapTimer) {
+        clearTimeout(storySwapTimer);
+        storySwapTimer = null;
+      }
+      storyContent.classList.remove("is-exiting", "is-entering");
       renderCueDom(cue, safeIndex);
       return;
     }
 
-    storyContent.classList.add("is-fading");
-    storySwapTimer = window.setTimeout(() => {
-      renderCueDom(cue, safeIndex);
-      storyContent.classList.remove("is-fading");
-      storySwapTimer = null;
-    }, FADE_SWAP_MS);
+    swapWithSlide(
+      storyContent,
+      (val) => { storySwapTimer = val; },
+      () => storySwapTimer,
+      () => renderCueDom(cue, safeIndex)
+    );
   }
 
   function handleChapterSelect(index) {
     const targetCue = STORY_CUES[index];
     endedActions.hidden = true;
+    playAgainCardBtn.classList.remove("is-glowing");
     applyStoryCue(index, true);
 
     const duration = getTrackDuration();
@@ -335,17 +520,53 @@ const TRIBUTE_QUOTES = [
       }
       scrubber.value = String(audio.currentTime);
       currentTimeEl.textContent = formatTime(audio.currentTime);
-      updateScrubberFill(audio.currentTime, duration);
+      updateProgressUi(audio.currentTime, duration);
     } else {
       scrubber.value = String(targetCue.time);
       currentTimeEl.textContent = formatTime(targetCue.time);
-      updateScrubberFill(targetCue.time, duration);
+      updateProgressUi(targetCue.time, duration);
     }
   }
 
   /* ------------------------------------------------------------------------
-     Section B — Thoughts & Quotes Carousel
+     Section B — Thoughts & Quotes Carousel + Scroll Reveal + Countdown Bar
      ------------------------------------------------------------------------ */
+
+  function initScrollReveal() {
+    if (!quotesSection) return;
+    if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
+      quotesSection.classList.add("is-in-view");
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-in-view");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.14, rootMargin: "0px 0px -24px 0px" }
+    );
+
+    observer.observe(quotesSection);
+  }
+
+  function restartQuoteProgressBar() {
+    if (!quoteProgressFill) return;
+    quoteProgressFill.classList.remove("is-running", "is-paused", "is-stopped");
+    if (quoteAutoPausedByUser || prefersReducedMotion()) {
+      quoteProgressFill.classList.add("is-stopped");
+      return;
+    }
+    void quoteProgressFill.offsetWidth;
+    quoteProgressFill.classList.add("is-running");
+    if (document.hidden) {
+      quoteProgressFill.classList.add("is-paused");
+    }
+  }
 
   function renderQuoteDom(item, index) {
     quoteText.textContent = item.text;
@@ -368,31 +589,32 @@ const TRIBUTE_QUOTES = [
     currentQuoteIndex = safeIndex;
     const item = TRIBUTE_QUOTES[safeIndex];
 
-    if (quoteSwapTimer) {
-      clearTimeout(quoteSwapTimer);
-      quoteSwapTimer = null;
-    }
-
     if (!animate) {
-      quoteContent.classList.remove("is-fading");
+      if (quoteSwapTimer) {
+        clearTimeout(quoteSwapTimer);
+        quoteSwapTimer = null;
+      }
+      quoteContent.classList.remove("is-exiting", "is-entering");
       renderQuoteDom(item, safeIndex);
       return;
     }
 
-    quoteContent.classList.add("is-fading");
-    quoteSwapTimer = window.setTimeout(() => {
-      renderQuoteDom(item, safeIndex);
-      quoteContent.classList.remove("is-fading");
-      quoteSwapTimer = null;
-    }, FADE_SWAP_MS);
+    swapWithSlide(
+      quoteContent,
+      (val) => { quoteSwapTimer = val; },
+      () => quoteSwapTimer,
+      () => renderQuoteDom(item, safeIndex)
+    );
   }
 
   function startQuoteRotation() {
     stopQuoteRotation();
     if (quoteAutoPausedByUser) return;
+    restartQuoteProgressBar();
     quoteRotationTimer = window.setInterval(() => {
       if (document.hidden) return;
       applyQuote(currentQuoteIndex + 1, true);
+      restartQuoteProgressBar();
     }, QUOTE_ROTATION_MS);
   }
 
@@ -408,6 +630,10 @@ const TRIBUTE_QUOTES = [
       quoteAutoPausedByUser = true;
       stopQuoteRotation();
       quoteRotationNote.textContent = "Paused for reading";
+      if (quoteProgressFill) {
+        quoteProgressFill.classList.remove("is-running", "is-paused");
+        quoteProgressFill.classList.add("is-stopped");
+      }
     }
   }
 
@@ -422,13 +648,12 @@ const TRIBUTE_QUOTES = [
   });
 
   /* ------------------------------------------------------------------------
-     Lightweight ~3-Second Confetti Burst (stops loop afterward)
+     Lightweight ~3-Second Confetti / Petal Burst (stops loop afterward)
+     mode: "open" | "closing"
      ------------------------------------------------------------------------ */
 
-  function launchConfettiBurst() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
+  function launchConfettiBurst(mode = "open") {
+    if (prefersReducedMotion()) return;
 
     const ctx = confettiCanvas.getContext("2d");
     if (!ctx) return;
@@ -453,34 +678,44 @@ const TRIBUTE_QUOTES = [
     resizeCanvas();
 
     const colors = ["#0F766E", "#14B8A6", "#D97757", "#E69B82", "#F2C6C2"];
-    const pieceCount = Math.min(72, Math.max(42, Math.floor(width / 12)));
+    const isClosing = mode === "closing";
+    const pieceCount = isClosing
+      ? Math.min(54, Math.max(30, Math.floor(width / 16)))
+      : Math.min(72, Math.max(42, Math.floor(width / 12)));
+
     const pieces = Array.from({ length: pieceCount }, () => {
       const fromLeft = Math.random() < 0.5;
       return {
-        x: fromLeft ? width * (0.12 + Math.random() * 0.28) : width * (0.6 + Math.random() * 0.28),
-        y: -12 - Math.random() * 90,
-        vx: (Math.random() - 0.5) * 3.1,
-        vy: 2.2 + Math.random() * 3.2,
-        w: 5 + Math.random() * 5,
-        h: 7 + Math.random() * 6,
+        x: isClosing
+          ? Math.random() * width
+          : fromLeft
+            ? width * (0.12 + Math.random() * 0.28)
+            : width * (0.6 + Math.random() * 0.28),
+        y: -12 - Math.random() * (isClosing ? 120 : 90),
+        vx: (Math.random() - 0.5) * (isClosing ? 2.1 : 3.1),
+        vy: isClosing ? 1.5 + Math.random() * 2.2 : 2.2 + Math.random() * 3.2,
+        w: isClosing ? 6 + Math.random() * 5 : 5 + Math.random() * 5,
+        h: isClosing ? 4 + Math.random() * 4 : 7 + Math.random() * 6,
         color: colors[Math.floor(Math.random() * colors.length)],
         rotation: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.16,
+        vRot: (Math.random() - 0.5) * (isClosing ? 0.08 : 0.16),
         swayPhase: Math.random() * Math.PI * 2,
-        swaySpeed: 0.04 + Math.random() * 0.04,
-        shape: Math.random() < 0.35 ? "circle" : "rect"
+        swaySpeed: 0.035 + Math.random() * 0.04,
+        shape: isClosing ? "petal" : Math.random() < 0.35 ? "circle" : "rect"
       };
     });
 
+    const durationMs = isClosing ? 3400 : CONFETTI_DURATION_MS;
     const startTime = performance.now();
 
     function frame(now) {
       const elapsed = now - startTime;
-      const progress = elapsed / CONFETTI_DURATION_MS;
+      const progress = elapsed / durationMs;
 
       ctx.clearRect(0, 0, width, height);
 
-      if (progress >= 1) {
+      if (progress >= 1 || document.hidden) {
+        ctx.clearRect(0, 0, width, height);
         confettiRafId = null;
         window.removeEventListener("resize", resizeCanvas);
         return;
@@ -492,18 +727,22 @@ const TRIBUTE_QUOTES = [
       for (let i = 0; i < pieces.length; i += 1) {
         const p = pieces[i];
         p.swayPhase += p.swaySpeed;
-        p.x += p.vx + Math.sin(p.swayPhase) * 0.55;
+        p.x += p.vx + Math.sin(p.swayPhase) * (isClosing ? 0.75 : 0.55);
         p.y += p.vy;
-        p.vy = Math.min(p.vy + 0.035, 5.4);
+        p.vy = Math.min(p.vy + (isClosing ? 0.018 : 0.035), isClosing ? 3.8 : 5.4);
         p.rotation += p.vRot;
 
         ctx.save();
-        ctx.globalAlpha = Math.max(0, fadeAlpha * 0.88);
+        ctx.globalAlpha = Math.max(0, fadeAlpha * (isClosing ? 0.78 : 0.88));
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rotation);
         ctx.fillStyle = p.color;
 
-        if (p.shape === "circle") {
+        if (p.shape === "petal") {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.w, p.h * 0.75, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === "circle") {
           ctx.beginPath();
           ctx.arc(0, 0, p.w * 0.45, 0, Math.PI * 2);
           ctx.fill();
@@ -521,6 +760,16 @@ const TRIBUTE_QUOTES = [
     confettiRafId = requestAnimationFrame(frame);
   }
 
+  function triggerRevealRipple() {
+    if (!revealRipple || prefersReducedMotion()) return;
+    const rect = openBtn.getBoundingClientRect();
+    revealRipple.style.left = `${rect.left + rect.width / 2}px`;
+    revealRipple.style.top = `${rect.top + rect.height / 2}px`;
+    revealRipple.classList.remove("is-active");
+    void revealRipple.offsetWidth;
+    revealRipple.classList.add("is-active");
+  }
+
   /* ------------------------------------------------------------------------
      Audio Playback Controls & Events
      ------------------------------------------------------------------------ */
@@ -532,6 +781,7 @@ const TRIBUTE_QUOTES = [
         .then(() => {
           clearAudioError();
           endedActions.hidden = true;
+          playAgainCardBtn.classList.remove("is-glowing");
           setPlayingUi(true);
         })
         .catch(() => {
@@ -549,10 +799,11 @@ const TRIBUTE_QUOTES = [
 
   function replayFromStart() {
     endedActions.hidden = true;
+    playAgainCardBtn.classList.remove("is-glowing");
     applyStoryCue(0, true);
     scrubber.value = "0";
     currentTimeEl.textContent = "0:00";
-    updateScrubberFill(0, getTrackDuration());
+    updateProgressUi(0, getTrackDuration());
 
     if (audioUnavailable) {
       retryAudioLoad();
@@ -583,20 +834,25 @@ const TRIBUTE_QUOTES = [
     // Trigger playback immediately inside the click gesture for mobile browsers.
     attemptPlay();
 
+    // Soft ripple burst from the clicked button.
+    triggerRevealRipple();
+
     // Smoothly transition from Screen 1 to Screen 2.
     gateScreen.classList.add("is-leaving");
     tributeScreen.hidden = false;
     playerBar.hidden = false;
+    void playerBar.offsetWidth;
 
     window.requestAnimationFrame(() => {
       tributeScreen.classList.add("is-visible");
+      playerBar.classList.add("is-visible");
     });
 
     window.setTimeout(() => {
       gateScreen.hidden = true;
-    }, 460);
+    }, 480);
 
-    launchConfettiBurst();
+    launchConfettiBurst("open");
     startQuoteRotation();
 
     if (audioUnavailable) {
@@ -632,11 +888,12 @@ const TRIBUTE_QUOTES = [
     const seekTime = Number(scrubber.value);
     const duration = getTrackDuration();
     currentTimeEl.textContent = formatTime(seekTime);
-    updateScrubberFill(seekTime, duration);
+    updateProgressUi(seekTime, duration);
 
     const cueIdx = findCueIndexForTime(seekTime);
     if (cueIdx !== currentCueIndex) {
       endedActions.hidden = true;
+      playAgainCardBtn.classList.remove("is-glowing");
       applyStoryCue(cueIdx, true);
     }
   });
@@ -658,12 +915,13 @@ const TRIBUTE_QUOTES = [
     clearAudioError();
     scrubber.max = String(duration);
     totalTimeEl.textContent = formatTime(duration);
-    updateScrubberFill(audio.currentTime, duration);
+    updateProgressUi(audio.currentTime, duration);
   });
 
   audio.addEventListener("play", () => {
     clearAudioError();
     endedActions.hidden = true;
+    playAgainCardBtn.classList.remove("is-glowing");
     setPlayingUi(true);
   });
 
@@ -680,7 +938,7 @@ const TRIBUTE_QUOTES = [
 
     scrubber.value = String(current);
     currentTimeEl.textContent = formatTime(current);
-    updateScrubberFill(current, duration);
+    updateProgressUi(current, duration);
 
     const cueIdx = findCueIndexForTime(current);
     if (cueIdx !== currentCueIndex) {
@@ -694,12 +952,16 @@ const TRIBUTE_QUOTES = [
       applyStoryCue(finalIndex, true);
     }
     endedActions.hidden = false;
+    playAgainCardBtn.classList.add("is-glowing");
     setPlayingUi(false);
     playerStatus.textContent = "Finished";
     const duration = getTrackDuration();
     scrubber.value = String(duration);
     currentTimeEl.textContent = formatTime(duration);
-    updateScrubberFill(duration, duration);
+    updateProgressUi(duration, duration);
+
+    // Second gentle burst of floating petals on song ending.
+    launchConfettiBurst("closing");
   });
 
   audio.addEventListener("error", () => {

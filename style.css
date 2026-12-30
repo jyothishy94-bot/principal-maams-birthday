@@ -1,6 +1,7 @@
 /* ==========================================================================
    Principal Ma'am's Birthday Tribute — Design System & Mobile-First Styles
    Palette: Soft pearl, crisp white cards, muted teal, soft coral, slate
+   Motion: GPU-composited transform/opacity keyframes with reduced-motion fallback
    ========================================================================== */
 
 :root {
@@ -30,6 +31,7 @@
   --font-serif: Georgia, "Times New Roman", "Noto Sans Telugu", "Gautami", "Kohinoor Telugu", serif;
 
   --ease-gentle: cubic-bezier(0.22, 1, 0.36, 1);
+  --quote-duration: 7000ms;
 }
 
 *,
@@ -50,16 +52,86 @@ body {
   font-family: var(--font-sans);
   color: var(--text-primary);
   background-color: var(--bg-pearl);
-  background-image:
-    radial-gradient(circle at 12% 10%, rgba(15, 118, 110, 0.045) 0%, transparent 42%),
-    radial-gradient(circle at 90% 18%, rgba(217, 119, 87, 0.05) 0%, transparent 38%),
-    radial-gradient(circle at 50% 92%, rgba(242, 198, 194, 0.10) 0%, transparent 44%);
   line-height: 1.6;
   overflow-x: hidden;
 }
 
 [hidden] {
   display: none !important;
+}
+
+/* ==========================================================================
+   1. AMBIENT LIVING BACKGROUND & OVERLAY CANVASES
+   ========================================================================== */
+
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.orb-teal {
+  width: clamp(280px, 52vw, 560px);
+  height: clamp(280px, 52vw, 560px);
+  top: -12%;
+  left: -14%;
+  background: radial-gradient(circle, rgba(15, 118, 110, 0.11) 0%, rgba(15, 118, 110, 0.03) 48%, transparent 72%);
+  animation: orbDriftA 22s ease-in-out infinite alternate;
+}
+
+.orb-coral {
+  width: clamp(260px, 46vw, 500px);
+  height: clamp(260px, 46vw, 500px);
+  top: 18%;
+  right: -16%;
+  background: radial-gradient(circle, rgba(217, 119, 87, 0.11) 0%, rgba(217, 119, 87, 0.03) 50%, transparent 74%);
+  animation: orbDriftB 26s ease-in-out infinite alternate;
+}
+
+.orb-blush {
+  width: clamp(240px, 48vw, 520px);
+  height: clamp(240px, 48vw, 520px);
+  bottom: -14%;
+  left: 22%;
+  background: radial-gradient(circle, rgba(242, 198, 194, 0.24) 0%, rgba(242, 198, 194, 0.06) 52%, transparent 74%);
+  animation: orbDriftC 19s ease-in-out infinite alternate;
+}
+
+.ambient-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Click reveal ripple bursting out from Screen 1 button */
+.reveal-ripple {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(15, 118, 110, 0.24) 0%, rgba(217, 119, 87, 0.14) 55%, transparent 75%);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 55;
+  will-change: transform, opacity;
+}
+
+.reveal-ripple.is-active {
+  animation: rippleBurst 0.85s var(--ease-gentle) forwards;
 }
 
 /* Confetti overlay canvas */
@@ -72,7 +144,10 @@ body {
   z-index: 60;
 }
 
-/* Shared card treatment with delicate thin top accent bar */
+/* ==========================================================================
+   SHARED CARD & BUTTON STYLES
+   ========================================================================== */
+
 .card {
   position: relative;
   background-color: var(--surface-white);
@@ -90,7 +165,25 @@ body {
   background: linear-gradient(90deg, var(--accent-teal) 0%, var(--accent-teal) 72%, var(--accent-coral) 100%);
 }
 
-/* Buttons */
+/* Subtle shimmer gliding across each card's thin top accent border */
+.card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42%;
+  height: 4px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.72) 50%, transparent 100%);
+  transform: translate3d(-120%, 0, 0);
+  pointer-events: none;
+  z-index: 3;
+  animation: borderShimmer 9.5s ease-in-out infinite;
+}
+
+.quotes-card::after {
+  animation-delay: 4.5s;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -102,7 +195,7 @@ body {
   border-radius: var(--radius-pill);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s var(--ease-gentle), box-shadow 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -115,7 +208,7 @@ body {
 }
 
 .btn:active {
-  transform: scale(0.98);
+  transform: scale(0.95);
 }
 
 .btn-primary {
@@ -146,10 +239,12 @@ body {
 }
 
 /* ==========================================================================
-   SCREEN 1: SURPRISE GATE
+   2. SCREEN 1: SURPRISE GATE (staggered entrance & breathing pulse ring)
    ========================================================================== */
 
 .gate-screen {
+  position: relative;
+  z-index: 2;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
@@ -157,12 +252,13 @@ body {
   justify-content: center;
   padding: 1.5rem 1.25rem;
   opacity: 1;
-  transition: opacity 0.45s var(--ease-gentle), transform 0.45s var(--ease-gentle);
+  transform: scale(1) translate3d(0, 0, 0);
+  transition: opacity 0.46s var(--ease-gentle), transform 0.46s var(--ease-gentle);
 }
 
 .gate-screen.is-leaving {
   opacity: 0;
-  transform: translateY(-10px) scale(0.985);
+  transform: scale(0.94) translate3d(0, -10px, 0);
   pointer-events: none;
 }
 
@@ -183,6 +279,7 @@ body {
   font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--text-muted);
+  animation: fadeRise 0.44s var(--ease-gentle) 0.06s both;
 }
 
 .accent-divider {
@@ -192,6 +289,7 @@ body {
   background-color: var(--accent-coral);
   opacity: 0.7;
   border-radius: 2px;
+  animation: fadeRise 0.38s var(--ease-gentle) 0.16s both;
 }
 
 .gate-quote {
@@ -202,34 +300,102 @@ body {
   line-height: 1.7;
   color: var(--text-primary);
   font-weight: 400;
+  animation: fadeRise 0.48s var(--ease-gentle) 0.24s both;
 }
 
 .gate-prompt {
-  margin: 1.6rem 0 1.4rem !important;
+  margin: 1.6rem 0 1.45rem !important;
   padding: 0 1.5rem;
   font-size: 0.98rem;
   font-weight: 600;
   color: var(--text-secondary);
+  animation: fadeRise 0.42s var(--ease-gentle) 0.40s both;
+}
+
+.gate-btn-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2.35rem;
+  animation: fadeRise 0.40s var(--ease-gentle) 0.50s both;
+}
+
+/* Soft breathing teal halo behind the opening button */
+.gate-btn-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--radius-pill);
+  border: 2px solid rgba(15, 118, 110, 0.42);
+  background-color: rgba(15, 118, 110, 0.08);
+  pointer-events: none;
+  z-index: 0;
+  animation: pulseHalo 2.6s ease-out 0.95s infinite;
 }
 
 .gate-btn {
-  margin-bottom: 2.3rem;
+  position: relative;
+  z-index: 1;
   min-width: 210px;
 }
 
 /* ==========================================================================
-   SCREEN 2: REVEALED TRIBUTE
+   3. SCREEN 2: REVEALED TRIBUTE (staggered entrance)
    ========================================================================== */
 
 .tribute-screen {
+  position: relative;
+  z-index: 2;
   opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 0.6s var(--ease-gentle), transform 0.6s var(--ease-gentle);
+  transform: translate3d(0, 12px, 0);
+  transition: opacity 0.55s var(--ease-gentle), transform 0.55s var(--ease-gentle);
 }
 
 .tribute-screen.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
+}
+
+/* Staggered reveal children inside Screen 2 */
+.tribute-screen .header-eyebrow,
+.tribute-screen .main-title,
+.tribute-screen .telugu-subtitle,
+.tribute-screen .header-ornament,
+.tribute-screen .tribute-section {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition: opacity 0.58s var(--ease-gentle), transform 0.58s var(--ease-gentle);
+}
+
+.tribute-screen.is-visible .header-eyebrow {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 0.08s;
+}
+
+.tribute-screen.is-visible .main-title {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 0.16s;
+}
+
+.tribute-screen.is-visible .telugu-subtitle {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 0.25s;
+}
+
+.tribute-screen.is-visible .header-ornament {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 0.32s;
+}
+
+.tribute-screen.is-visible .tribute-section {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition-delay: 0.40s;
 }
 
 .page-shell {
@@ -325,7 +491,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* SECTION A: STORY CARD */
+/* ==========================================================================
+   4. SECTION A: SONG-SYNCED TRIBUTE CARD
+   ========================================================================== */
+
 .tribute-section {
   margin-bottom: 2.75rem;
 }
@@ -337,17 +506,51 @@ body {
   justify-content: space-between;
 }
 
-.story-content {
-  padding: 1.75rem 1.45rem 1.9rem;
-  text-align: center;
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 0.26s ease, transform 0.26s ease;
+/* Quiet base border so the live progress fill stands out gracefully */
+.story-card::before {
+  opacity: 0.24;
 }
 
-.story-content.is-fading {
+.story-progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  overflow: hidden;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.story-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-teal) 0%, #14B8A6 58%, var(--accent-coral) 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.26s linear;
+  will-change: transform;
+}
+
+.story-content {
+  padding: 1.85rem 1.45rem 1.9rem;
+  text-align: center;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.28s var(--ease-gentle), transform 0.28s var(--ease-gentle);
+  will-change: opacity, transform;
+}
+
+.story-content.is-exiting {
   opacity: 0;
-  transform: translateY(6px);
+  transform: translate3d(0, -10px, 0);
+}
+
+.story-content.is-entering {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition: none;
 }
 
 .chapter-badge {
@@ -391,12 +594,31 @@ body {
   font-weight: 500;
 }
 
+/* Ending moment "Play Again" button with calm pulsing halo */
 .ended-actions {
-  padding: 0 1.45rem 1.8rem;
+  padding: 0 1.45rem 1.95rem;
   text-align: center;
+  animation: fadeRise 0.45s var(--ease-gentle) both;
 }
 
-/* 8-dot chapter navigation */
+.play-again-btn {
+  position: relative;
+  z-index: 1;
+}
+
+.play-again-btn.is-glowing::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--radius-pill);
+  border: 2px solid rgba(15, 118, 110, 0.42);
+  background-color: rgba(217, 119, 87, 0.08);
+  pointer-events: none;
+  z-index: -1;
+  animation: pulseHaloSoft 2.8s ease-out infinite;
+}
+
+/* 8-dot chapter navigation with smooth stretching active pill */
 .dot-nav {
   margin-top: 1.05rem;
   display: flex;
@@ -432,7 +654,7 @@ body {
   height: 9px;
   border-radius: var(--radius-pill);
   background-color: var(--border-strong);
-  transition: width 0.25s var(--ease-gentle), background-color 0.2s ease, transform 0.2s ease;
+  transition: width 0.34s var(--ease-gentle), background-color 0.25s ease, transform 0.2s ease;
 }
 
 .dot-btn:hover::after {
@@ -441,7 +663,7 @@ body {
 }
 
 .dot-btn.is-active::after {
-  width: 22px;
+  width: 24px;
   background-color: var(--accent-teal);
 }
 
@@ -449,9 +671,23 @@ body {
   background-color: rgba(15, 118, 110, 0.45);
 }
 
-/* SECTION B: THOUGHTS & QUOTES */
+/* ==========================================================================
+   5. SECTION B: THOUGHTS & QUOTES (scroll reveal & countdown bar)
+   ========================================================================== */
+
 .quotes-section {
   margin-top: 2.75rem;
+}
+
+.scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition: opacity 0.65s var(--ease-gentle), transform 0.65s var(--ease-gentle);
+}
+
+.scroll-reveal.is-in-view {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 .quotes-card::before {
@@ -466,13 +702,20 @@ body {
   justify-content: center;
   text-align: center;
   opacity: 1;
-  transform: translateY(0);
-  transition: opacity 0.26s ease, transform 0.26s ease;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.28s var(--ease-gentle), transform 0.28s var(--ease-gentle);
+  will-change: opacity, transform;
 }
 
-.quote-content.is-fading {
+.quote-content.is-exiting {
   opacity: 0;
-  transform: translateY(5px);
+  transform: translate3d(0, -10px, 0);
+}
+
+.quote-content.is-entering {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition: none;
 }
 
 .quote-text {
@@ -521,6 +764,38 @@ body {
   text-align: center;
 }
 
+/* Thin ~7s auto-rotation countdown progress bar along card bottom */
+.quote-progress-track {
+  width: 100%;
+  height: 3px;
+  background-color: var(--border-slate);
+  overflow: hidden;
+}
+
+.quote-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-coral) 0%, var(--accent-teal) 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.quote-progress-fill.is-running {
+  animation: quoteCountdown var(--quote-duration) linear forwards;
+}
+
+.quote-progress-fill.is-paused {
+  animation-play-state: paused;
+}
+
+.quote-progress-fill.is-stopped {
+  animation: none;
+  transform: scaleX(0);
+  opacity: 0.35;
+}
+
 /* Footer */
 .tribute-footer {
   margin-top: 2.75rem;
@@ -535,7 +810,7 @@ body {
 }
 
 /* ==========================================================================
-   STICKY BOTTOM AUDIO PLAYER BAR
+   STICKY BOTTOM AUDIO PLAYER BAR + 5-BAR CSS EQUALIZER
    ========================================================================== */
 
 .player-bar {
@@ -550,6 +825,14 @@ body {
   border-top: 1px solid var(--border-slate);
   box-shadow: var(--shadow-bar);
   padding: 0.7rem 0.9rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+  opacity: 0;
+  transform: translate3d(0, 100%, 0);
+  transition: opacity 0.5s var(--ease-gentle) 0.28s, transform 0.52s var(--ease-gentle) 0.28s;
+}
+
+.player-bar.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 .player-inner {
@@ -575,7 +858,7 @@ body {
 }
 
 .icon-btn:active {
-  transform: scale(0.95);
+  transform: scale(0.93);
 }
 
 .icon-btn-primary {
@@ -661,6 +944,62 @@ body {
   color: var(--text-muted);
 }
 
+.player-status-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+/* Pure CSS 5-bar equalizer driven strictly by .is-playing class */
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex: 0 0 auto;
+}
+
+.eq-bars i {
+  display: block;
+  width: 2.5px;
+  height: 100%;
+  border-radius: 2px;
+  background-color: var(--accent-teal);
+  opacity: 0.45;
+  transform-origin: bottom center;
+  transform: scaleY(0.24);
+  transition: transform 0.28s var(--ease-gentle), opacity 0.25s ease, background-color 0.25s ease;
+}
+
+.eq-bars i:nth-child(even) {
+  background-color: var(--accent-coral);
+}
+
+.player-bar.is-playing .eq-bars i {
+  opacity: 0.92;
+}
+
+.player-bar.is-playing .eq-bars i:nth-child(1) {
+  animation: eqPulseA 0.68s ease-in-out infinite alternate;
+}
+
+.player-bar.is-playing .eq-bars i:nth-child(2) {
+  animation: eqPulseB 0.52s ease-in-out 0.12s infinite alternate;
+}
+
+.player-bar.is-playing .eq-bars i:nth-child(3) {
+  animation: eqPulseC 0.78s ease-in-out 0.05s infinite alternate;
+}
+
+.player-bar.is-playing .eq-bars i:nth-child(4) {
+  animation: eqPulseB 0.58s ease-in-out 0.22s infinite alternate;
+}
+
+.player-bar.is-playing .eq-bars i:nth-child(5) {
+  animation: eqPulseA 0.72s ease-in-out 0.16s infinite alternate;
+}
+
 .player-status {
   white-space: nowrap;
   overflow: hidden;
@@ -720,6 +1059,110 @@ body {
 }
 
 /* ==========================================================================
+   KEYFRAMES (GPU-composited transform & opacity only)
+   ========================================================================== */
+
+@keyframes orbDriftA {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(38px, 30px, 0) scale(1.06);
+  }
+}
+
+@keyframes orbDriftB {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-42px, 36px, 0) scale(1.08);
+  }
+}
+
+@keyframes orbDriftC {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.98);
+  }
+  100% {
+    transform: translate3d(28px, -34px, 0) scale(1.07);
+  }
+}
+
+@keyframes fadeRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pulseHalo {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  75%, 100% {
+    transform: scale(1.16, 1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes pulseHaloSoft {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  78%, 100% {
+    transform: scale(1.22, 1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes rippleBurst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(36);
+    opacity: 0;
+  }
+}
+
+@keyframes borderShimmer {
+  0%, 72% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(280%, 0, 0);
+  }
+}
+
+@keyframes eqPulseA {
+  0% { transform: scaleY(0.26); }
+  100% { transform: scaleY(0.95); }
+}
+
+@keyframes eqPulseB {
+  0% { transform: scaleY(0.32); }
+  100% { transform: scaleY(0.76); }
+}
+
+@keyframes eqPulseC {
+  0% { transform: scaleY(0.22); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes quoteCountdown {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+/* ==========================================================================
    RESPONSIVE ENHANCEMENTS
    ========================================================================== */
 
@@ -737,12 +1180,12 @@ body {
     font-size: 1.2rem;
   }
 
-  .gate-btn {
-    margin-bottom: 2.6rem;
+  .gate-btn-wrap {
+    margin-bottom: 2.65rem;
   }
 
   .story-content {
-    padding: 2.3rem 2.5rem 2.25rem;
+    padding: 2.4rem 2.5rem 2.25rem;
   }
 
   .quote-content {
@@ -758,18 +1201,68 @@ body {
   }
 }
 
-/* Respect reduced motion preferences */
+/* ==========================================================================
+   7. REDUCED MOTION ACCESSIBILITY FALLBACKS
+   ========================================================================== */
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
+  .ambient-orb,
+  .card::after,
+  .gate-label,
+  .accent-divider,
+  .gate-quote,
+  .gate-prompt,
+  .gate-btn-wrap,
+  .gate-btn-wrap::before,
+  .play-again-btn.is-glowing::before,
+  .reveal-ripple.is-active,
+  .ended-actions,
+  .player-bar.is-playing .eq-bars i,
+  .quote-progress-fill.is-running {
+    animation: none !important;
+  }
+
+  .gate-btn-wrap::before,
+  .play-again-btn.is-glowing::before,
+  .card::after,
+  .ambient-canvas {
+    display: none !important;
+  }
+
   .gate-screen,
   .tribute-screen,
+  .tribute-screen .header-eyebrow,
+  .tribute-screen .main-title,
+  .tribute-screen .telugu-subtitle,
+  .tribute-screen .header-ornament,
+  .tribute-screen .tribute-section,
+  .player-bar,
+  .scroll-reveal,
   .story-content,
+  .story-progress-fill,
   .quote-content,
   .btn,
-  .dot-btn::after {
+  .dot-btn::after,
+  .eq-bars i {
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .tribute-screen .header-eyebrow,
+  .tribute-screen .main-title,
+  .tribute-screen .telugu-subtitle,
+  .tribute-screen .header-ornament,
+  .tribute-screen .tribute-section,
+  .scroll-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .player-bar.is-playing .eq-bars i {
+    transform: scaleY(0.65);
   }
 }

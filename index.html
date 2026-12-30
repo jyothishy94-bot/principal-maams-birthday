@@ -10,7 +10,18 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <!-- Lightweight canvas for the ~3-second opening confetti burst -->
+  <!-- Ambient drifting translucent shapes & subtle floating petals canvas -->
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="ambient-orb orb-teal"></span>
+    <span class="ambient-orb orb-coral"></span>
+    <span class="ambient-orb orb-blush"></span>
+  </div>
+  <canvas id="ambient-canvas" class="ambient-canvas" aria-hidden="true"></canvas>
+
+  <!-- Soft reveal ripple expanding from Screen 1 button on click -->
+  <div id="reveal-ripple" class="reveal-ripple" aria-hidden="true"></div>
+
+  <!-- Lightweight canvas for opening & closing confetti/petal bursts -->
   <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
   <!-- SCREEN 1: SURPRISE GATE -->
@@ -22,9 +33,11 @@
         &ldquo;Great leaders do not wait for ideal conditions to raise the standard&mdash;they build something remarkable right where they stand.&rdquo;
       </blockquote>
       <p class="gate-prompt">Do you want to see what is inside?</p>
-      <button id="open-tribute-btn" class="btn btn-primary gate-btn" type="button">
-        Click Below to Open
-      </button>
+      <div class="gate-btn-wrap">
+        <button id="open-tribute-btn" class="btn btn-primary gate-btn" type="button">
+          Click Below to Open
+        </button>
+      </div>
     </section>
   </main>
 
@@ -50,6 +63,11 @@
         </div>
 
         <article id="story-card" class="card story-card" aria-live="polite">
+          <!-- Continuous song progress line along the top edge -->
+          <div class="story-progress-track" aria-hidden="true">
+            <span id="story-progress-fill" class="story-progress-fill"></span>
+          </div>
+
           <div id="story-content" class="story-content">
             <p id="story-section-badge" class="chapter-badge">Opening</p>
             <h2 id="story-title" class="story-title">Warmest Wishes</h2>
@@ -62,7 +80,7 @@
           </div>
 
           <div id="ended-actions" class="ended-actions" hidden>
-            <button id="play-again-card-btn" class="btn btn-primary" type="button">
+            <button id="play-again-card-btn" class="btn btn-primary play-again-btn" type="button">
               Play Again
             </button>
           </div>
@@ -74,7 +92,7 @@
       </section>
 
       <!-- SECTION B: THOUGHTS & QUOTES -->
-      <section class="quotes-section" aria-labelledby="quotes-heading">
+      <section id="quotes-section" class="quotes-section scroll-reveal" aria-labelledby="quotes-heading">
         <div class="section-heading-row">
           <h2 id="quotes-heading" class="section-title">A Few Lines Worth Keeping</h2>
           <span id="quote-counter" class="section-meta" aria-live="polite">1 / 8</span>
@@ -102,6 +120,11 @@
                 <path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </button>
+          </div>
+
+          <!-- Thin ~7s auto-rotation progress indicator -->
+          <div class="quote-progress-track" aria-hidden="true">
+            <span id="quote-progress-fill" class="quote-progress-fill"></span>
           </div>
         </article>
       </section>
@@ -137,7 +160,12 @@
           aria-label="Seek audio position"
         >
         <div class="player-meta-row">
-          <span id="player-status" class="player-status">Tribute song</span>
+          <span class="player-status-wrap">
+            <span id="eq-bars" class="eq-bars" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i>
+            </span>
+            <span id="player-status" class="player-status">Tribute song</span>
+          </span>
           <span class="player-timer">
             <span id="current-time">0:00</span> / <span id="total-time">3:00</span>
           </span>
