@@ -277,9 +277,9 @@ const TRIBUTE_QUOTES = [
     if (!ctx) return;
 
     const palette = [
-      { r: 15, g: 118, b: 110 },   // muted teal
-      { r: 217, g: 119, b: 87 },   // soft coral
-      { r: 242, g: 198, b: 194 }   // gentle blush
+      { r: 123, g: 45, b: 80 },    // royal mulberry
+      { r: 178, g: 104, b: 86 },   // warm antique rose
+      { r: 238, g: 210, b: 218 }   // soft rose blush
     ];
 
     let width = window.innerWidth;
@@ -677,7 +677,7 @@ const TRIBUTE_QUOTES = [
 
     resizeCanvas();
 
-    const colors = ["#0F766E", "#14B8A6", "#D97757", "#E69B82", "#F2C6C2"];
+    const colors = ["#7B2D50", "#A84E74", "#B26856", "#D9A392", "#EED2DA"];
     const isClosing = mode === "closing";
     const pieceCount = isClosing
       ? Math.min(54, Math.max(30, Math.floor(width / 16)))

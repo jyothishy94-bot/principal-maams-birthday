@@ -1,27 +1,27 @@
 /* ==========================================================================
    Principal Ma'am's Birthday Tribute — Design System & Mobile-First Styles
-   Palette: Soft pearl, crisp white cards, muted teal, soft coral, slate
+   Palette: Warm blush-pearl, crisp white cards, royal mulberry, warm antique rose, plum-slate
    Motion: GPU-composited transform/opacity keyframes with reduced-motion fallback
    ========================================================================== */
 
 :root {
-  --bg-pearl: #F7F9FB;
+  --bg-pearl: #FBF7F9;
   --surface-white: #FFFFFF;
-  --accent-teal: #0F766E;
-  --accent-teal-hover: #0D645D;
-  --accent-teal-soft: #EBF5F4;
-  --accent-coral: #D97757;
-  --accent-coral-soft: #FBF1ED;
-  --accent-blush: #F2C6C2;
-  --text-primary: #1E293B;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
-  --border-slate: #E2E8F0;
-  --border-strong: #CBD5E1;
+  --accent-teal: #7B2D50;
+  --accent-teal-hover: #61203D;
+  --accent-teal-soft: #F6EBF0;
+  --accent-coral: #B26856;
+  --accent-coral-soft: #FAF1EE;
+  --accent-blush: #EED2DA;
+  --text-primary: #231921;
+  --text-secondary: #51414D;
+  --text-muted: #746470;
+  --border-slate: #E9DFE4;
+  --border-strong: #D5C5CE;
 
-  --shadow-card: 0 12px 32px -14px rgba(30, 41, 59, 0.10), 0 2px 6px -2px rgba(30, 41, 59, 0.04);
-  --shadow-button: 0 6px 16px -6px rgba(15, 118, 110, 0.38);
-  --shadow-bar: 0 -8px 24px -16px rgba(30, 41, 59, 0.14);
+  --shadow-card: 0 12px 32px -14px rgba(35, 25, 33, 0.10), 0 2px 6px -2px rgba(35, 25, 33, 0.04);
+  --shadow-button: 0 6px 16px -6px rgba(123, 45, 80, 0.38);
+  --shadow-bar: 0 -8px 24px -16px rgba(35, 25, 33, 0.14);
 
   --radius-card: 18px;
   --radius-pill: 9999px;
@@ -83,7 +83,7 @@ body {
   height: clamp(280px, 52vw, 560px);
   top: -12%;
   left: -14%;
-  background: radial-gradient(circle, rgba(15, 118, 110, 0.11) 0%, rgba(15, 118, 110, 0.03) 48%, transparent 72%);
+  background: radial-gradient(circle, rgba(123, 45, 80, 0.11) 0%, rgba(123, 45, 80, 0.03) 48%, transparent 72%);
   animation: orbDriftA 22s ease-in-out infinite alternate;
 }
 
@@ -92,7 +92,7 @@ body {
   height: clamp(260px, 46vw, 500px);
   top: 18%;
   right: -16%;
-  background: radial-gradient(circle, rgba(217, 119, 87, 0.11) 0%, rgba(217, 119, 87, 0.03) 50%, transparent 74%);
+  background: radial-gradient(circle, rgba(178, 104, 86, 0.11) 0%, rgba(178, 104, 86, 0.03) 50%, transparent 74%);
   animation: orbDriftB 26s ease-in-out infinite alternate;
 }
 
@@ -101,7 +101,7 @@ body {
   height: clamp(240px, 48vw, 520px);
   bottom: -14%;
   left: 22%;
-  background: radial-gradient(circle, rgba(242, 198, 194, 0.24) 0%, rgba(242, 198, 194, 0.06) 52%, transparent 74%);
+  background: radial-gradient(circle, rgba(238, 210, 218, 0.36) 0%, rgba(238, 210, 218, 0.09) 52%, transparent 74%);
   animation: orbDriftC 19s ease-in-out infinite alternate;
 }
 
@@ -122,7 +122,7 @@ body {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(15, 118, 110, 0.24) 0%, rgba(217, 119, 87, 0.14) 55%, transparent 75%);
+  background: radial-gradient(circle, rgba(123, 45, 80, 0.24) 0%, rgba(178, 104, 86, 0.14) 55%, transparent 75%);
   transform: translate(-50%, -50%) scale(0);
   opacity: 0;
   pointer-events: none;
@@ -220,7 +220,7 @@ body {
 
 .btn-primary:hover {
   background-color: var(--accent-teal-hover);
-  box-shadow: 0 8px 20px -6px rgba(15, 118, 110, 0.46);
+  box-shadow: 0 8px 20px -6px rgba(123, 45, 80, 0.46);
 }
 
 .btn-subtle {
@@ -321,14 +321,14 @@ body {
   animation: fadeRise 0.40s var(--ease-gentle) 0.50s both;
 }
 
-/* Soft breathing teal halo behind the opening button */
+/* Soft breathing mulberry halo behind the opening button */
 .gate-btn-wrap::before {
   content: "";
   position: absolute;
   inset: -4px;
   border-radius: var(--radius-pill);
-  border: 2px solid rgba(15, 118, 110, 0.42);
-  background-color: rgba(15, 118, 110, 0.08);
+  border: 2px solid rgba(123, 45, 80, 0.42);
+  background-color: rgba(123, 45, 80, 0.08);
   pointer-events: none;
   z-index: 0;
   animation: pulseHalo 2.6s ease-out 0.95s infinite;
@@ -526,7 +526,7 @@ body {
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, var(--accent-teal) 0%, #14B8A6 58%, var(--accent-coral) 100%);
+  background: linear-gradient(90deg, var(--accent-teal) 0%, #A84E74 58%, var(--accent-coral) 100%);
   transform-origin: left center;
   transform: scaleX(0);
   transition: transform 0.26s linear;
@@ -611,8 +611,8 @@ body {
   position: absolute;
   inset: -4px;
   border-radius: var(--radius-pill);
-  border: 2px solid rgba(15, 118, 110, 0.42);
-  background-color: rgba(217, 119, 87, 0.08);
+  border: 2px solid rgba(123, 45, 80, 0.42);
+  background-color: rgba(178, 104, 86, 0.08);
   pointer-events: none;
   z-index: -1;
   animation: pulseHaloSoft 2.8s ease-out infinite;
@@ -668,7 +668,7 @@ body {
 }
 
 .dot-btn.is-passed::after {
-  background-color: rgba(15, 118, 110, 0.45);
+  background-color: rgba(123, 45, 80, 0.45);
 }
 
 /* ==========================================================================
@@ -750,7 +750,7 @@ body {
   gap: 0.75rem;
   padding: 0.95rem 1.25rem 1.2rem;
   border-top: 1px solid var(--border-slate);
-  background-color: #FAFBFD;
+  background-color: #FCF9FA;
 }
 
 .quote-nav-btn {
@@ -878,7 +878,7 @@ body {
 
 .icon-btn-secondary:hover {
   background-color: var(--accent-teal-soft);
-  border-color: rgba(15, 118, 110, 0.28);
+  border-color: rgba(123, 45, 80, 0.28);
   color: var(--accent-teal);
 }
 
@@ -916,7 +916,7 @@ body {
   border-radius: 50%;
   background-color: var(--accent-teal);
   border: 2px solid #FFFFFF;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 1px 4px rgba(35, 25, 33, 0.28);
   cursor: pointer;
   transition: transform 0.14s ease;
 }
@@ -931,7 +931,7 @@ body {
   border-radius: 50%;
   background-color: var(--accent-teal);
   border: 2px solid #FFFFFF;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 1px 4px rgba(35, 25, 33, 0.28);
   cursor: pointer;
 }
 
@@ -1019,7 +1019,7 @@ body {
   margin: 0.65rem auto 0;
   padding: 0.6rem 0.85rem;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(217, 119, 87, 0.3);
+  border: 1px solid rgba(178, 104, 86, 0.3);
   background-color: var(--accent-coral-soft);
   display: flex;
   flex-wrap: wrap;
@@ -1049,7 +1049,7 @@ body {
   font-size: 0.8rem;
   background-color: var(--surface-white);
   color: var(--accent-teal);
-  border-color: rgba(15, 118, 110, 0.35);
+  border-color: rgba(123, 45, 80, 0.35);
 }
 
 .btn-retry:hover {
